@@ -7,10 +7,6 @@ from pathlib import Path
 from scipy.signal import resample_poly
 
 
-# --------------------------------------------------
-# 1. Define file paths
-# --------------------------------------------------
-
 BASE_DIR = Path(__file__).parent.parent
 SAMPLES_DIR = BASE_DIR / "samples"
 
@@ -19,10 +15,6 @@ RECONSTRUCTED_PATH = SAMPLES_DIR / "decoded_audio.wav"
 
 PLOT_PATH = SAMPLES_DIR / "audio_comparison.png"
 
-
-# --------------------------------------------------
-# 2. Load both audio files
-# --------------------------------------------------
 
 original, original_sr = sf.read(
     ORIGINAL_PATH,
@@ -43,20 +35,12 @@ print("Original samples:", len(original))
 print("Reconstructed samples:", len(reconstructed))
 
 
-# --------------------------------------------------
-# 3. Convert both signals to mono if necessary
-# --------------------------------------------------
-
 if original.ndim == 2:
     original = original.mean(axis=1)
 
 if reconstructed.ndim == 2:
     reconstructed = reconstructed.mean(axis=1)
 
-
-# --------------------------------------------------
-# 4. Resample original audio to match reconstructed
-# --------------------------------------------------
 
 if original_sr != reconstructed_sr:
 
@@ -68,10 +52,6 @@ if original_sr != reconstructed_sr:
 
     print("\nOriginal audio resampled to:", reconstructed_sr)
 
-
-# --------------------------------------------------
-# 5. Align signal lengths
-# --------------------------------------------------
 
 # Verify that both recordings have the same duration.
 original_duration = len(original) / reconstructed_sr
@@ -99,9 +79,7 @@ print("Original duration:", min_length / reconstructed_sr)
 print("Reconstructed duration:", len(reconstructed) / reconstructed_sr)
 
 
-# --------------------------------------------------
-# 6. Calculate audio quality metrics
-# --------------------------------------------------
+
 
 error = original - reconstructed
 
@@ -122,9 +100,6 @@ correlation = np.corrcoef(
 )[0, 1]
 
 
-# --------------------------------------------------
-# 7. Display results
-# --------------------------------------------------
 
 print("\nAUDIO QUALITY METRICS")
 print("---------------------")
@@ -134,9 +109,7 @@ print(f"Signal-to-Noise Ratio: {snr:.2f} dB")
 print(f"Pearson Correlation: {correlation:.6f}")
 
 
-# --------------------------------------------------
-# 8. Plot original and reconstructed waveforms
-# --------------------------------------------------
+
 
 duration = min_length / reconstructed_sr
 

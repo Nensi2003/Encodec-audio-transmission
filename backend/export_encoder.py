@@ -4,7 +4,6 @@ import torch.nn as nn
 from encodec import EncodecModel
 from pathlib import Path
 
-# Avoid MKLDNN-specific LSTM execution during ONNX export.
 torch.backends.mkldnn.enabled = False
 
 
@@ -22,33 +21,26 @@ class EncodecBrowserEncoder(nn.Module):
     def __init__(self, encodec_model):
         super().__init__()
 
-        # Reuse the official pretrained neural network encoder.
         self.encoder = encodec_model.encoder
 
-        # For 6 kbps, EnCodec uses exactly 8 quantization layers.
         self.quantizer_layers = nn.ModuleList(
             list(encodec_model.quantizer.vq.layers[:8])
         )
 
     def forward(self, waveform):
-        # Stage 1: Extract continuous audio features.
         residual = self.encoder(waveform)
 
-        # Stage 2: Apply Residual Vector Quantization.
         all_indices = []
 
         for layer in self.quantizer_layers:
             indices = layer.encode(residual)
 
-            # Reconstruct this layer's contribution.
             quantized = layer.decode(indices)
 
-            # Pass the remaining residual to the next codebook.
             residual = residual - quantized
 
             all_indices.append(indices)
 
-        # [K, B, T] -> [B, K, T]
         codes = torch.stack(all_indices, dim=1)
 
         return codes

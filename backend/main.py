@@ -15,17 +15,13 @@ from decoder import EncodecAudioDecoder
 app = FastAPI(title="EnCodec Audio Transmission API")
 
 
-# Initialize the decoder once when the backend starts.
 audio_decoder = EncodecAudioDecoder()
 
 
-# Define the directory where reconstructed audio will be saved.
 BASE_DIR = Path(__file__).parent.parent
 OUTPUT_DIR = BASE_DIR / "samples"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# Allow the React development server to communicate with FastAPI.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -48,7 +44,6 @@ async def receive_encoded_audio(
     codes_file: UploadFile = File(...)
 ):
     try:
-        # 1. Read and validate metadata.
         info = json.loads(metadata)
 
         expected_keys = [
@@ -105,7 +100,6 @@ async def receive_encoded_audio(
                 detail="Invalid encoded tensor dimensions"
             )
 
-        # 2. Read the binary codes.
         binary_data = await codes_file.read()
 
         expected_values = int(np.prod(shape))
@@ -117,13 +111,11 @@ async def receive_encoded_audio(
                 detail="Binary data size does not match metadata"
             )
 
-        # Interpret the received data as little-endian uint16.
         codes = np.frombuffer(
             binary_data,
             dtype="<u2"
         ).reshape(shape)
 
-        # Validate EnCodec codebook indices.
         if np.any(codes >= 1024):
             raise HTTPException(
                 status_code=400,
@@ -133,13 +125,13 @@ async def receive_encoded_audio(
         print("\nEncoded audio received successfully.")
         print("Received tensor shape:", codes.shape)
 
-        # 3. Decode the received EnCodec codes.
+        
         reconstructed_audio = audio_decoder.decode(codes)
 
         print("Audio decoding completed.")
         print("Reconstructed samples:", len(reconstructed_audio))
 
-        # 4. Resample from 24,000 Hz to 22,050 Hz.
+        
         reconstructed_audio = resample_poly(
             reconstructed_audio,
             up=147,
@@ -148,7 +140,7 @@ async def receive_encoded_audio(
 
         output_sample_rate = 22050
 
-        # 5. Save the reconstructed audio as a WAV file.
+        
         output_path = OUTPUT_DIR / "decoded_audio.wav"
 
         sf.write(
@@ -164,7 +156,7 @@ async def receive_encoded_audio(
         print("Output sample rate:", output_sample_rate)
         print("Audio duration:", duration, "seconds")
 
-        # 6. Return transmission and reconstruction information.
+        
         return {
             "message": "Audio received, decoded and saved successfully",
             "model": info["model"],

@@ -1,192 +1,167 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { convertAudioToWaveform } from './audio.js';
 import { encodeAudio } from './encoder.js';
-
 import { sendEncodedAudio } from './api.js';
 
-
-// function downloadFile(data, filename, type) {
-//   const blob = new Blob([data], { type });
-//   const url = URL.createObjectURL(blob);
-
-//   const link = document.createElement('a');
-//   link.href = url;
-//   link.download = filename;
-//   link.click();
-
-//   URL.revokeObjectURL(url);
-// }
-
-
 function App() {
+  const fileInput = useRef(null);
   const [file, setFile] = useState(null);
-const [waveform, setWaveform] = useState(null);
-const [loading, setLoading] = useState(false);
-const [error, setError] = useState('');
-
-const [encodedCodes, setEncodedCodes] = useState(null);
-
-const [transmissionResult, setTransmissionResult] = useState(null);
+  const [waveform, setWaveform] = useState(null);
+  const [encodedCodes, setEncodedCodes] = useState(null);
+  const [transmissionResult, setTransmissionResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const receiverResponse = transmissionResult?.receiver_response ?? transmissionResult;
 
   const handleFileChange = (event) => {
-  const selectedFile = event.target.files[0];
-
-  setFile(selectedFile || null);
-  setWaveform(null);
-  setEncodedCodes(null);
-  setError('');
-};
-
-  const handleLoadModel = async () => {
-  try {
-    setLoading(true);
+    const selectedFile = event.target.files?.[0] || null;
+    setFile(selectedFile);
+    setWaveform(null);
+    setEncodedCodes(null);
+    setTransmissionResult(null);
     setError('');
+  };
 
-    await loadEncoder();
+  const handleProcess = async () => {
+    if (!file) return;
+    try {
+      setLoading(true);
+      setError('');
+      setTransmissionResult(null);
 
-    alert('EnCodec model loaded successfully!');
-  } catch (err) {
-    console.error(err);
-    setError(err.message || 'Could not load the ONNX model.');
-  } finally {
-    setLoading(false);
-  }
-};
+      setStatus('Converting audio to mono 24 kHz…');
+      const audioData = await convertAudioToWaveform(file);
+      setWaveform(audioData);
 
+      setStatus('Encoding in the browser…');
+      const codes = await encodeAudio(audioData);
+      setEncodedCodes(codes);
 
-
-  
-const handleConvert = async () => {
-  if (!file) return;
-
-  try {
-    setLoading(true);
-    setError('');
-
-    // STEP 1: Preprocess the uploaded audio.
-    console.log('Starting audio preprocessing...');
-
-    const audioData = await convertAudioToWaveform(file);
-
-    setWaveform(audioData);
-
-    console.log('Audio preprocessing completed.');
-    console.log('Waveform samples:', audioData.length);
-    console.log('Duration:', audioData.length / 24000, 'seconds');
-
-    // STEP 2: Encode the waveform using EnCodec ONNX.
-    console.log('Starting EnCodec encoding...');
-
-    const codes = await encodeAudio(audioData);
-
-    setEncodedCodes(codes);
-
-    // Send the encoded representation to FastAPI.
-const result = await sendEncodedAudio(codes);
-
-setTransmissionResult(result);
-
-
-// Save the exact waveform used by the browser encoder.
-// downloadFile(
-//   audioData,
-//   'browser_waveform.f32',
-//   'application/octet-stream'
-// );
-
-// Save the encoded codes and their dimensions.
-
-// const codesJSON = JSON.stringify({
-//   dims: codes.dims,
-//   type: codes.type,
-//   data: Array.from(codes.data, value => Number(value)),
-// });
-
-
-// downloadFile(
-//   codesJSON,
-//   'browser_codes.json',
-//   'application/json'
-// );
-
-
-    console.log('EnCodec encoding completed!');
-    console.log('Encoded shape:', codes.dims);
-    console.log('Encoded data type:', codes.type);
-    console.log('Encoded values:', codes.data.length);
-
-  } catch (err) {
-    console.error('Processing error:', err);
-    setError(err.message || 'Audio processing failed.');
-  } finally {
-    setLoading(false);
-  }
-};
-
+      setStatus('Sending encoded audio…');
+      const result = await sendEncodedAudio(codes);
+      setTransmissionResult(result);
+      setStatus('');
+    } catch (err) {
+      console.error('Audio processing error:', err);
+      setError(err.message || 'Audio processing failed.');
+      setStatus('');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <main style={{ padding: '40px', maxWidth: '700px', margin: 'auto' }}>
-      <h1>EnCodec Audio Transmission</h1>
+    <main className="page">
+      <header className="page-header">
+        <h1>EnCodec Audio Transmission</h1>
+      </header>
 
-      <h2>1. Upload audio</h2>
+      <section className="panel upload-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Choose an audio file</h2>
+            <p>WAV, MP3, or another supported audio format</p>
+          </div>
+        </div>
 
-      <input
-        type="file"
-        accept="audio/*"
-        onChange={handleFileChange}
-      />
+        <button className="button button--file" onClick={() => fileInput.current?.click()} disabled={loading}>
+          <span className="file-picker-icon" aria-hidden="true">＋</span>
+          <span>{file ? 'Choose a different file' : 'Browse files'}</span>
+        </button>
+        <input
+          ref={fileInput}
+          className="hidden-input"
+          type="file"
+          accept="audio/*"
+          onChange={handleFileChange}
+        />
 
-      {file && (
-        <p>Selected file: {file.name}</p>
-      )}
+        {file && (
+          <div className="selected-file">
+            <div className="selected-file-info">
+              <strong>{file.name}</strong>
+              <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            </div>
+            <button className="button button--text remove-file" onClick={() => {
+              setFile(null);
+              setWaveform(null);
+              setEncodedCodes(null);
+              setTransmissionResult(null);
+              setError('');
+              if (fileInput.current) fileInput.current.value = '';
+            }}>Remove</button>
+          </div>
+        )}
+      </section>
 
-      <h2>2. Convert audio</h2>
+      <section className="panel process-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Process and transmit</h2>
+            <p>24 kHz mono · 6 kbps · 8 codebooks</p>
+          </div>
+        </div>
 
-      <button onClick={handleConvert} disabled={!file || loading}>
-  {loading ? 'Processing audio...' : 'Preprocess and Encode Audio'}
-</button>
+        <div className="button-row">
+          <button className="button button--primary" onClick={handleProcess} disabled={!file || loading}>
+            {loading ? 'Processing…' : 'Convert, encode, and send'}
+          </button>
+        </div>
+        {status && <p className="status-message" role="status">{status}</p>}
+        {error && <p className="error-message" role="alert">{error}</p>}
+      </section>
 
-      <button onClick={handleLoadModel} disabled={loading}>
-  Load EnCodec Model
-</button>
-
-
-
-
-
-      {error && (
-        <p style={{ color: 'red' }}>{error}</p>
+      {waveform && (
+        <section className="panel result-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Audio converted</h2>
+              <p>Mono Float32 waveform at 24,000 Hz</p>
+            </div>
+          </div>
+          <div className="detail-grid">
+            <div><span>Samples</span><strong>{waveform.length.toLocaleString()}</strong></div>
+            <div><span>Duration</span><strong>{(waveform.length / 24000).toFixed(2)} sec</strong></div>
+          </div>
+        </section>
       )}
 
       {encodedCodes && (
-  <section>
-    <h2>4. EnCodec Encoding Successful!</h2>
+        <section className="panel result-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>EnCodec output</h2>
+              <p>Encoded in the browser</p>
+            </div>
+          </div>
+          <div className="detail-grid">
+            <div><span>Tensor shape</span><strong>{encodedCodes.dims.join(' × ')}</strong></div>
+            <div><span>Data type</span><strong>{encodedCodes.type}</strong></div>
+            <div><span>Codebooks</span><strong>{encodedCodes.dims[1]}</strong></div>
+            <div><span>Audio frames</span><strong>{encodedCodes.dims[2]}</strong></div>
+          </div>
+        </section>
+      )}
 
-    <p>Output shape: {encodedCodes.dims.join(' × ')}</p>
-    <p>Data type: {encodedCodes.type}</p>
-    <p>Total encoded values: {encodedCodes.data.length}</p>
-    <p>Codebooks: {encodedCodes.dims[1]}</p>
-    <p>Audio frames: {encodedCodes.dims[2]}</p>
+      {transmissionResult && (
+        <section className="panel result-panel transmission-panel" aria-live="polite">
+          <div className="panel-heading">
+            <span className="step-number success-number">✓</span>
+            <div>
+              <h2>Transmission complete</h2>
+              <p>{transmissionResult.message}</p>
+            </div>
+          </div>
+          <div className="detail-grid">
+            <div><span>Received codes</span><strong>{receiverResponse?.number_of_codes?.toLocaleString() ?? '—'}</strong></div>
+            <div><span>Binary size</span><strong>{receiverResponse?.binary_size_bytes?.toLocaleString() ?? '—'} bytes</strong></div>
+            <div><span>Output sample rate</span><strong>{receiverResponse?.output_sample_rate?.toLocaleString() ?? '—'} Hz</strong></div>
+            <div><span>Decoded audio</span><strong>{receiverResponse?.output_file ?? '—'}</strong></div>
+          </div>
+        </section>
+      )}
 
-    <p>
-      Encoding completed successfully in the browser.
-    </p>
-  </section>
-)}
-
-{transmissionResult && transmissionResult.receiver_response && (
-  <div>
-    <h3>Transmission successful!</h3>
-    <p>{transmissionResult.message}</p>
-    <p>Sender: {transmissionResult.sender}</p>
-    <p>Receiver: {transmissionResult.receiver}</p>
-    <p>Received codes: {transmissionResult.receiver_response.number_of_codes}</p>
-    <p>Binary size: {transmissionResult.receiver_response.binary_size_bytes} bytes</p>
-    <p>Tensor shape: {transmissionResult.receiver_response.encoded_shape.join(' × ')}</p>
-    <p>Decoded file: {transmissionResult.receiver_response.output_file}</p>
-    <p>Duration: {transmissionResult.receiver_response.duration_seconds} seconds</p>
-  </div>
-)}
     </main>
   );
 }

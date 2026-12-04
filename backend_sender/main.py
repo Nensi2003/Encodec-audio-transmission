@@ -8,11 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="EnCodec Sender API")
 
 
-# Backend B address
 RECEIVER_URL = "http://127.0.0.1:8001/api/encoded-audio"
 
 
-# Allow the React frontend to communicate with Backend A.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -35,7 +33,6 @@ async def forward_encoded_audio(
     codes_file: UploadFile = File(...)
 ):
     try:
-        # 1. Read the encoded binary data received from React.
         binary_data = await codes_file.read()
 
         if not binary_data:
@@ -44,7 +41,6 @@ async def forward_encoded_audio(
                 detail="Encoded audio file is empty"
             )
 
-        # 2. Forward metadata and binary data to Backend B.
         async with httpx.AsyncClient(timeout=120.0) as client:
 
             response = await client.post(
@@ -63,7 +59,6 @@ async def forward_encoded_audio(
                 }
             )
 
-        # 3. Handle errors returned by Backend B.
         if response.is_error:
             try:
                 error_data = response.json()
@@ -79,7 +74,6 @@ async def forward_encoded_audio(
                 detail=detail
             )
 
-        # 4. Return Backend B's successful response to React.
         receiver_result = response.json()
 
         print("\nAudio forwarded successfully to Backend B.")

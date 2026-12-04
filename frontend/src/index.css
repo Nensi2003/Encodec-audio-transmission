@@ -1,15 +1,66 @@
-* {
-  box-sizing: border-box;
+* { box-sizing: border-box; }
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202923;
+  background: #f4f6f3;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --green: #39734c;
+  --green-dark: #2d5e3d;
+  --ink: #202923;
+  --muted: #748078;
+  --border: #e1e7e1;
 }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f5f5f5;
-  color: #222;
-}
+body { min-width: 320px; min-height: 100vh; margin: 0; background: #f4f6f3; }
+button, input { font: inherit; }
+button:focus-visible { outline: 3px solid #a9cdb1; outline-offset: 2px; }
 
-button,
-input {
-  font: inherit;
+.page { width: min(760px, calc(100% - 40px)); margin: 0 auto; padding: 58px 0 34px; }
+.page-header { margin-bottom: 28px; }
+.eyebrow { margin: 0 0 10px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.1px; }
+.page-header h1 { margin: 0; color: var(--ink); font-size: clamp(28px, 4vw, 36px); font-weight: 650; letter-spacing: -1.2px; line-height: 1.18; }
+
+.panel { margin-top: 14px; padding: 21px 23px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(33, 48, 37, .025); }
+.panel-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 17px; }
+.step-number { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border-radius: 8px; color: var(--green); background: #edf4ee; font-size: 10px; font-weight: 700; }
+.panel-heading h2 { margin: 1px 0 4px; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -.15px; }
+.panel-heading p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, opacity .15s; }
+.button:disabled { opacity: .48; cursor: not-allowed; }
+.button--file { padding: 0 13px; border-color: #d6e1d8; color: var(--green-dark); background: #f8fbf8; }
+.button--file:hover:not(:disabled) { border-color: #a9c7af; background: #f0f6f1; }
+.button--primary { color: #fff; background: var(--green); }
+.button--primary:hover:not(:disabled) { background: var(--green-dark); }
+.button--text { min-height: 30px; padding: 6px; border-color: transparent; color: #7c8780; background: transparent; font-size: 11px; }
+.button--text:hover:not(:disabled) { color: #a54d43; }
+.file-picker-icon { font-size: 19px; font-weight: 400; line-height: 1; }
+.hidden-input { display: none; }
+.selected-file { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 11px; border: 1px solid #e7ece7; border-radius: 8px; background: #fafbfa; }
+.selected-file-info { min-width: 0; display: grid; gap: 3px; flex: 1; }
+.selected-file-info strong { overflow: hidden; color: #2d3830; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.selected-file-info span { color: #89938b; font-size: 10px; }
+.remove-file { margin-left: auto; }
+
+.button-row { display: flex; flex-wrap: wrap; gap: 9px; }
+.status-message, .error-message { margin: 12px 0 0; font-size: 12px; }
+.status-message { color: var(--muted); }.error-message { color: #a3443b; }
+
+.result-panel { background: #fff; }
+.success-number { color: #fff; background: var(--green); }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #edf0ed; }
+.detail-grid > div { min-width: 0; display: grid; gap: 5px; padding: 12px 12px 2px 0; }
+.detail-grid > div:nth-child(even) { padding-left: 14px; border-left: 1px solid #edf0ed; }
+.detail-grid span { color: #879188; font-size: 10px; }
+.detail-grid strong { overflow-wrap: anywhere; color: #354139; font-size: 12px; font-weight: 600; }
+.page-footer { padding: 22px 4px 0; color: #89938b; font-size: 11px; line-height: 1.5; }
+
+@media (max-width: 520px) {
+  .page { width: calc(100% - 28px); padding-top: 36px; }
+  .panel { padding: 17px 15px; }
+  .button-row { flex-direction: column; }
+  .button-row .button { width: 100%; }
 }

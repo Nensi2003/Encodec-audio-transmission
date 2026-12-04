@@ -1,9 +1,7 @@
 
 const API_URL = 'http://127.0.0.1:8000';
 
-/**
- * Converts EnCodec codes into a little-endian uint16 binary buffer.
- */
+
 function serializeCodes(encodedCodes) {
   const values = encodedCodes.data;
   const dimensions = encodedCodes.dims;
@@ -18,7 +16,6 @@ function serializeCodes(encodedCodes) {
       throw new Error(`Invalid EnCodec code at index ${i}: ${code}`);
     }
 
-    // Explicitly write each value as little-endian uint16.
     view.setUint16(i * 2, code, true);
   }
 
@@ -28,9 +25,8 @@ function serializeCodes(encodedCodes) {
   };
 }
 
-/**
- * Sends encoded EnCodec data to the FastAPI backend.
- */
+
+
 export async function sendEncodedAudio(encodedCodes) {
   if (!encodedCodes || !encodedCodes.data || !encodedCodes.dims) {
     throw new Error('Invalid encoded audio data.');
